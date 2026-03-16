@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexus AI</title>
+    
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        gray: { 850: '#1f2937', 900: '#111827', 950: '#030712' }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Smooth scrolling and safe area constraints */
+        html, body { overscroll-behavior-y: none; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        
+        /* Typing Cursor Animation */
+        .typing-cursor::after {
+            content: '▋';
+            display: inline-block;
+            animation: blink 1s step-end infinite;
+            margin-left: 4px;
+            color: #3b82f6;
+            vertical-align: baseline;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Markdown Prose overrides */
+        .prose pre { background-color: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; }
+        .prose code { color: #ec4899; background-color: rgba(0,0,0,0.05); padding: 0.2em 0.4em; border-radius: 0.25rem; font-size: 0.875em; }
+        .dark .prose code { background-color: rgba(255,255,255,0.1); color: #f472b6; }
+        .prose pre code { background-color: transparent; color: inherit; padding: 0; }
+        .prose p:last-child { margin-bottom: 0; }
+    </style>
+</head>
+<body class="bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 m-0 p-0 overflow-hidden text-sm md:text-base">
+
+    <div id="loading" class="fixed inset-0 flex flex-col items-center justify-center bg-gray-950 z-50 transition-opacity duration-700">
+        <div class="relative flex items-center justify-center w-24 h-24 mb-6">
+            <div class="absolute inset-0 border-t-4 border-blue-600 rounded-full animate-spin"></div>
+            <i class="fa-solid fa-network-wired text-4xl text-blue-500 animate-pulse"></i>
+        </div>
+        <h1 class="text-3xl font-bold text-white tracking-widest mb-2">NEXUS<span class="text-blue-500">AI</span></h1>
+        <div class="text-xs font-semibold text-gray-500 uppercase tracking-widest">System Initializing...</div>
+    </div>
+
+    <div id="app" class="hidden flex min-h-[100dvh] w-full relative opacity-0 transition-opacity duration-500">
+        
+        <div id="sidebar-overlay" class="hidden fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-sm transition-opacity"></div>
+        
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-72 bg-gray-50 dark:bg-gray-950 border-r border-gray-200 dark:border-gray-800 transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0 flex flex-col h-[100dvh]">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center gap-3">
+                <i class="fa-solid fa-network-wired text-blue-600 dark:text-blue-500 text-xl"></i>
+                <span class="font-bold text-lg tracking-wide">NEXUS</span>
+            </div>
+            
+            <div class="p-3">
+                <button id="btn-new-chat" class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-lg transition-colors font-medium shadow-sm">
+                    <i class="fa-solid fa-plus"></i> New Chat
+                </button>
+            </div>
+            
+            <div class="px-3 pb-2 mt-2 text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Recent Chats</div>
+            
+            <div id="chat-list" class="flex-1 overflow-y-auto px-2 space-y-1">
+                </div>
+
+            <div class="p-3 border-t border-gray-200 dark:border-gray-800 flex flex-col gap-1">
+                <button id="btn-theme-toggle" class="flex items-center gap-3 w-full p-2.5 text-left rounded-lg hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                    <i id="theme-icon" class="fa-solid fa-moon w-5 text-center"></i>
+                    <span id="theme-text">Dark Mode</span>
+                </button>
+                <button id="btn-open-settings" class="flex items-center gap-3 w-full p-2.5 text-left rounded-lg hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                    <i class="fa-solid fa-gear w-5 text-center"></i>
+                    <span>Settings</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0 h-[100dvh] bg-white dark:bg-gray-900">
+            <header class="h-14 flex items-center justify-between px-4 shrink-0 border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md z-10">
+                <div class="flex items-center gap-3 truncate">
+                    <button id="btn-mobile-menu" class="md:hidden p-2 -ml-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <h1 id="current-chat-title" class="font-medium truncate text-gray-800 dark:text-gray-100">Nexus AI</h1>
+                </div>
+                <div class="text-xs font-mono text-gray-400 hidden sm:block bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded" id="current-model-display">deepseek/deepseek-r1:free</div>
+            </header>
+
+            <div id="messages-container" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 scroll-smooth">
+                </div>
+
+            <div class="shrink-0 p-3 sm:p-4 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800">
+                <div class="max-w-4xl mx-auto relative rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus-within:ring-2 focus-within:ring-blue-500/50 transition-all">
+                    <textarea id="chat-input" rows="1" class="w-full max-h-32 min-h-[52px] py-3.5 pl-4 pr-12 bg-transparent border-none focus:ring-0 resize-none outline-none text-gray-800 dark:text-gray-100 placeholder-gray-400" placeholder="Message Nexus AI..."></textarea>
+                    <button id="btn-send" class="absolute right-2 bottom-2 p-2 rounded-xl text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </div>
+                <div class="text-center mt-2 text-[10px] text-gray-400 font-medium tracking-wide">NEXUS AI PROTOTYPE V1.0</div>
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 opacity-0 transition-opacity">
+        <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-200" id="settings-content">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center">
+                <h2 class="text-lg font-bold"><i class="fa-solid fa-sliders mr-2"></i> Nexus Configurations</h2>
+                <button id="btn-close-settings" class="text-gray-500 hover:text-gray-800 dark:hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">OpenRouter API Key <span class="text-red-500">*</span></label>
+                    <input type="password" id="input-api-key" placeholder="sk-or-v1-..." class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Model Routing</label>
+                    <input list="model-options" id="input-model" placeholder="deepseek/deepseek-r1:free" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm">
+                    <datalist id="model-options">
+                        <option value="deepseek/deepseek-r1:free">
+                        <option value="meta-llama/llama-3-8b-instruct:free">
+                        <option value="google/gemini-2.5-flash">
+                        <option value="anthropic/claude-3-haiku">
+                    </datalist>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">System Instructions</label>
+                    <textarea id="input-system-prompt" rows="3" class="w-full p-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none resize-y text-sm"></textarea>
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-850 flex justify-end gap-2">
+                <button id="btn-cancel-settings" class="px-4 py-2 rounded-lg font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">Cancel</button>
+                <button id="btn-save-settings" class="px-4 py-2 rounded-lg font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors">Save Config</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ==========================================
+            // 1. STATE & LOCAL STORAGE MANAGEMENT
+            // ==========================================
+            const defaultSettings = {
+                apiKey: '',
+                model: 'deepseek/deepseek-r1:free',
+                systemPrompt: 'You are Nexus AI, a highly professional, precise, and capable AI assistant. Provide clear, direct, and well-structured answers.',
+                theme: 'dark' // Defaulting to dark for that "Nexus" feel
+            };
+
+            let appState = {
+                chats: [],
+                currentChatId: null,
+                settings: { ...defaultSettings }
+            };
+
+            const loadState = () => {
+                try {
+                    const savedSettings = localStorage.getItem('nexus_settings');
+                    const savedChats = localStorage.getItem('nexus_chats');
+                    const savedCurrentId = localStorage.getItem('nexus_current_chat');
+
+                    if (savedSettings) appState.settings = { ...defaultSettings, ...JSON.parse(savedSettings) };
+                    if (savedChats) appState.chats = JSON.parse(savedChats);
+                    if (savedCurrentId) appState.currentChatId = savedCurrentId;
+
+                    if (appState.chats.length === 0) createNewChat();
+                    if (!appState.chats.find(c => c.id === appState.currentChatId)) {
+                        appState.currentChatId = appState.chats[0]?.id || null;
+                    }
+                } catch (e) {
+                    console.error("Error loading state:", e);
+                    createNewChat();
+                }
+            };
+
+            const saveState = () => {
+                try {
+                    localStorage.setItem('nexus_settings', JSON.stringify(appState.settings));
+                    localStorage.setItem('nexus_chats', JSON.stringify(appState.chats));
+                    localStorage.setItem('nexus_current_chat', appState.currentChatId || '');
+                } catch (e) {
+                    console.error("Error saving state:", e);
+                }
+            };
+
+            const createNewChat = () => {
+                const newChat = {
+                    id: 'chat_' + Date.now() + Math.random().toString(36).substr(2, 5),
+                    title: 'New Session',
+                    messages: [],
+                    updatedAt: Date.now()
+                };
+                appState.chats.unshift(newChat);
+                appState.currentChatId = newChat.id;
+                saveState();
+                return newChat.id;
+            };
+
+            const getCurrentChat = () => appState.chats.find(c => c.id === appState.currentChatId);
+
+            // ==========================================
+            // 2. DOM ELEMENTS
+            // ==========================================
+            const UI = {
+                loader: document.getElementById('loading'),
+                app: document.getElementById('app'),
+                sidebar: document.getElementById('sidebar'),
+                sidebarOverlay: document.getElementById('sidebar-overlay'),
+                chatList: document.getElementById('chat-list'),
+                messagesContainer: document.getElementById('messages-container'),
+                chatInput: document.getElementById('chat-input'),
+                btnSend: document.getElementById('btn-send'),
+                btnNewChat: document.getElementById('btn-new-chat'),
+                btnMobileMenu: document.getElementById('btn-mobile-menu'),
+                currentChatTitle: document.getElementById('current-chat-title'),
+                currentModelDisplay: document.getElementById('current-model-display'),
+                btnThemeToggle: document.getElementById('btn-theme-toggle'),
+                themeIcon: document.getElementById('theme-icon'),
+                themeText: document.getElementById('theme-text'),
+                settingsModal: document.getElementById('settings-modal'),
+                settingsContent: document.getElementById('settings-content'),
+                btnOpenSettings: document.getElementById('btn-open-settings'),
+                btnCloseSettings: document.getElementById('btn-close-settings'),
+                btnCancelSettings: document.getElementById('btn-cancel-settings'),
+                btnSaveSettings: document.getElementById('btn-save-settings'),
+                inputApiKey: document.getElementById('input-api-key'),
+                inputModel: document.getElementById('input-model'),
+                inputSystemPrompt: document.getElementById('input-system-prompt')
+            };
+
+            // ==========================================
+            // 3. UI RENDERING & THEME
+            // ==========================================
+            const applyTheme = (theme) => {
+                const isDark = theme === 'dark';
+                document.documentElement.classList.toggle('dark', isDark);
+                UI.themeIcon.className = isDark ? 'fa-solid fa-sun w-5 text-center' : 'fa-solid fa-moon w-5 text-center';
+                UI.themeText.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+            };
+
+            const renderSidebar = () => {
+                UI.chatList.innerHTML = '';
+                const sortedChats = [...appState.chats].sort((a, b) => b.updatedAt - a.updatedAt);
+                
+                sortedChats.forEach(chat => {
+                    const isActive = chat.id === appState.currentChatId;
+                    const div = document.createElement('div');
+                    div.className = `group flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition-colors ${isActive ? 'bg-blue-100 dark:bg-gray-800 text-blue-700 dark:text-blue-400 font-medium' : 'hover:bg-gray-200 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'}`;
+                    
+                    div.innerHTML = `
+                        <div class="flex items-center gap-3 overflow-hidden flex-1" onclick="selectChat('${chat.id}')">
+                            <i class="fa-solid fa-microchip shrink-0 ${isActive ? 'text-blue-500' : 'text-gray-400'}"></i>
+                            <span class="truncate text-sm">${escapeHTML(chat.title)}</span>
+                        </div>
+                        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity md:opacity-0 ${isActive && window.innerWidth < 768 ? 'opacity-100' : ''}">
+                            <button onclick="renameChat('${chat.id}', event)" class="p-1.5 text-gray-400 hover:text-blue-500 rounded"><i class="fa-solid fa-pen text-xs"></i></button>
+                            <button onclick="deleteChat('${chat.id}', event)" class="p-1.5 text-gray-400 hover:text-red-500 rounded"><i class="fa-solid fa-trash text-xs"></i></button>
+                        </div>
+                    `;
+                    UI.chatList.appendChild(div);
+                });
+            };
+
+            const renderMessages = () => {
+                const chat = getCurrentChat();
+                UI.messagesContainer.innerHTML = '';
+                UI.currentChatTitle.textContent = chat ? chat.title : 'Nexus AI';
+                UI.currentModelDisplay.textContent = appState.settings.model.split('/').pop(); // Cleaner model display
+                
+                if (!chat || chat.messages.length === 0) {
+                    UI.messagesContainer.innerHTML = `
+                        <div class="h-full flex flex-col items-center justify-center text-center opacity-70 space-y-5 animate-fade-in">
+                            <div class="w-20 h-20 bg-blue-100 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-3xl mb-2 shadow-inner">
+                                <i class="fa-solid fa-network-wired"></i>
+                            </div>
+                            <h2 class="text-2xl font-bold tracking-wide text-gray-800 dark:text-gray-200">System Ready</h2>
+                            <p class="max-w-md text-sm text-gray-500 dark:text-gray-400">Awaiting your command.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                chat.messages.forEach((msg, index) => {
+                    if (msg.role === 'system') return;
+                    appendMessageUI(msg.role, msg.content, false);
+                });
+                scrollToBottom();
+            };
+
+            const appendMessageUI = (role, content, isStreaming = false) => {
+                const msgDiv = document.createElement('div');
+                const isUser = role === 'user';
+                
+                msgDiv.className = `flex w-full ${isUser ? 'justify-end' : 'justify-start'} animate-fade-in`;
+                
+                const innerHTML = isUser ? `
+                    <div class="max-w-[85%] md:max-w-[75%] bg-blue-600 text-white rounded-2xl rounded-tr-sm px-5 py-3.5 shadow-sm">
+                        <div class="whitespace-pre-wrap break-words">${escapeHTML(content)}</div>
+                    </div>
+                ` : `
+                    <div class="flex gap-3 max-w-full md:max-w-[85%]">
+                        <div class="w-8 h-8 rounded-full bg-gray-900 dark:bg-gray-800 border border-gray-700 flex items-center justify-center shrink-0 mt-1 shadow-sm text-blue-500 text-xs">
+                            <i class="fa-solid fa-network-wired"></i>
+                        </div>
+                        <div class="flex-1 bg-white dark:bg-gray-800 text
